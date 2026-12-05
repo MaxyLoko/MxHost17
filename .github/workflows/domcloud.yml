@@ -1,0 +1,40 @@
+name: Sync on DOM Cloud
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+      - master
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Invoke deployment hook
+        uses: distributhor/workflow-webhook@v3
+        env:
+          webhook_url: https://my.domcloud.co/api/githubdeploy
+          webhook_secret: ${{ secrets.WEBHOOK_SECRET }}
+          webhook_auth: ${{ secrets.WEBHOOK_AUTH }}
+          data: >-
+            {"source":"https://github.com/pterodactyl/panel","root":"public_html/public","features":["php
+            8.2","node
+            24","mysql","redis"],"nginx":{"fastcgi":"on","locations":[{"match":"/","try_files":"$uri
+            $uri/ /index.php$is_args$args"}]},"commands":["cp .env.example
+            .env","composer install","sed -ri \"s/(#
+            )?DB_CONNECTION=.*/DB_CONNECTION=mysql/g\" .env","sed -ri \"s/(#
+            )?DB_HOST=.*/DB_HOST=localhost/g\" .env","sed -ri \"s/(#
+            )?DB_PORT=.*/DB_PORT=3306/g\" .env","sed -ri \"s/(#
+            )?DB_DATABASE=.*/DB_DATABASE=${DATABASE}/g\" .env","sed -ri \"s/(#
+            )?DB_USERNAME=.*/DB_USERNAME=${USERNAME}/g\" .env","sed -ri \"s/(#
+            )?DB_PASSWORD=.*/DB_PASSWORD=${MYPASSWD}/g\" .env","sed -ri \"s/(#
+            )?REDIS_PASSWORD=.*/REDIS_PASSWORD=${DATABASE}:::${RDPASSWD}/g\"
+            .env","sed -ri \"s/(# )?REDIS_PORT=.*/REDIS_PORT=6479/g\" .env","sed
+            -ri \"s/APP_URL=.*/APP_URL=https:\\/\\/${DOMAIN}/g\" .env","php
+            artisan migrate:fresh --seed --force","php artisan
+            key:generate","php artisan storage:link","yarn install
+            --frozen-lockfile","yarn run build:production || true","chmod 0750
+            -R storage || true","php artisan p:user:make -n
+            --email=admin@$DOMAIN --username=${USERNAME} --password=$PASSWORD
+            --admin=1 --name-first=My --name-last=Admin","printf \"Done! Login
+            to the admin panel with\\n Username: ${USERNAME}\\n Password:
+            ${PASSWORD}\\n\""]}
